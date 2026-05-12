@@ -2,10 +2,6 @@
 
 package org.team4639.frc2024.subsystems.pivot;
 
-import com.ctre.phoenix6.controls.Follower;
-import com.ctre.phoenix6.hardware.TalonFX;
-import com.ctre.phoenix6.signals.MotorAlignmentValue;
-import com.ctre.phoenix6.sim.TalonFXSimState;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.ProfiledPIDController;
 import edu.wpi.first.math.system.plant.DCMotor;
@@ -13,9 +9,6 @@ import edu.wpi.first.math.trajectory.TrapezoidProfile;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.simulation.SingleJointedArmSim;
 import org.team4639.frc2024.Robot;
-import org.team4639.frc2024.util.CanDeviceId;
-import org.team4639.lib.util.Phoenix6Factory;
-import org.team4639.lib.util.PhoenixUtil;
 
 public class PivotIOSim implements PivotIO {
     private final SingleJointedArmSim pivotSim = new SingleJointedArmSim(

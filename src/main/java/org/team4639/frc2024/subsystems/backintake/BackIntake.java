@@ -3,11 +3,9 @@
 package org.team4639.frc2024.subsystems.backintake;
 
 import lombok.Setter;
-import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
 import org.team4639.frc2024.Constants;
 import org.team4639.frc2024.RobotState;
-import org.team4639.frc2024.subsystems.frontintake.FrontIntake;
 import org.team4639.lib.util.FullSubsystem;
 
 public class BackIntake extends FullSubsystem {

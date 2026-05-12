@@ -5,7 +5,6 @@ package org.team4639.frc2024.constants.modeloffsets;
 import edu.wpi.first.math.geometry.*;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.units.measure.Distance;
-import org.team4639.lib.util.geometry.GeomUtil;
 
 import static edu.wpi.first.units.Units.Inches;
 import static edu.wpi.first.units.Units.Meters;
