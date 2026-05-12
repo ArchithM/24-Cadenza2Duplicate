@@ -18,8 +18,8 @@ public class LookupTables {
     private static final double PHASE_DELAY = 0.0;
     private static final double TOF_FUDGE = 1.00;
 
-    public static final double MIN_RPM = 600;
-    public static final double MAX_RPM = 1000;
+    public static final double MIN_RPM = 100;
+    public static final double MAX_RPM = 200;
 
 
     public static final InterpolatingDoubleTreeMap scoringDistanceToRPM =

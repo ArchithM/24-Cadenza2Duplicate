@@ -3,7 +3,9 @@
 package org.team4639.frc2024;
 
 import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.geometry.*;
+import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Pose3d;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.interpolation.TimeInterpolatableBuffer;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
@@ -36,6 +38,9 @@ import java.util.LinkedList;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Queue;
+
+import static edu.wpi.first.units.Units.*;
+import static edu.wpi.first.units.Units.Second;
 
 /**
  * RobotState handles all information involving the current state of the robot.
@@ -174,6 +179,7 @@ public class RobotState extends VirtualSubsystem implements Vision.VisionConsume
     // Lifecycle Methods
     // =========================================================================
 
+
     @Override
     public void periodic() {
         robotFieldInternal.setRobotPose(getEstimatedPose());
@@ -188,6 +194,10 @@ public class RobotState extends VirtualSubsystem implements Vision.VisionConsume
 
         canIsConnected.clear();
         temperaturesAreFine.clear();
+        if (feeding && noteStowed && currentScoringRPM > 50) {
+            SimRobot.getInstance().shootNote(Rotation2d.fromRotations(pivotMechanismRotations),
+                    Inches.of(1.0).times(RotationsPerSecond.of(currentScoringRPM / 60.0).in(RadiansPerSecond)).per(Second));
+        }
     }
 
     @Override
