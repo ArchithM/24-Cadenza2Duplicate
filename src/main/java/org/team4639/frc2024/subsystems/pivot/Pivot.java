@@ -2,12 +2,15 @@
 
 package org.team4639.frc2024.subsystems.pivot;
 
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj.DriverStation;
 import lombok.Setter;
+import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
+import org.team4639.frc2024.Constants;
 import org.team4639.frc2024.RobotState;
 import org.team4639.lib.util.FullSubsystem;
 
@@ -22,17 +25,23 @@ public class Pivot extends FullSubsystem {
 
     public enum WantedState {
         IDLE,
-        SCORING
+        SCORING,
+        AMP,
+        AMP_PREP
     }
 
     public enum SystemState {
         HOME,
         IDLE,
-        SCORING
+        SCORING,
+        AMP,
+        AMP_PREP
     }
 
-    private record PivotSetpoint(double mechanismRotations, double mechanismRotationsPerSecond){
+    private record PivotSetpoint(double mechanismRotations, double mechanismRotationsPerSecond) {
         static final PivotSetpoint IDLE = new PivotSetpoint(Units.degreesToRotations(PivotConstants.MIN_LAUNCH_DEGREES), 0.0);
+        static final PivotSetpoint AMP = new PivotSetpoint(Units.degreesToRotations(PivotConstants.MAX_LAUNCH_DEGREES), 0.0);
+        static final PivotSetpoint AMP_PREP = new PivotSetpoint(Units.degreesToRotations(PivotConstants.MAX_LAUNCH_DEGREES - 20), 0.0);
     }
 
     @Setter
@@ -45,18 +54,18 @@ public class Pivot extends FullSubsystem {
 
         this.setDefaultCommand(this.run(this::runStateMachine));
 
-        Logger.recordOutput("Hood/SystemState", systemState.toString());
+        Logger.recordOutput("Pivot/SystemState", systemState.toString());
     }
 
     @Override
     public void periodicBeforeScheduler() {
         io.updateInputs(inputs);
-        Logger.processInputs("Hood", inputs);
+        Logger.processInputs("Pivot", inputs);
     }
 
     @Override
     public void periodicAfterScheduler() {
-        state.setPivotMechanismRotations(inputs.mechanismRotations);
+        state.setPivotMechanismRotations(inputs.leftMechanismRotations);
     }
 
     private SystemState handleStateTransitions() {
@@ -64,13 +73,18 @@ public class Pivot extends FullSubsystem {
             case SCORING -> SystemState.SCORING;
             case IDLE -> {
                 if (systemState == SystemState.HOME) {
-                    if (homedDebouncer.calculate(Math.abs(inputs.amps) > PivotConstants.HOME_CURRENT_THRESHOLD)) {
+                    if (Constants.currentMode == Constants.Mode.SIM) {
+                        if (MathUtil.isNear(PivotConstants.MIN_LAUNCH_DEGREES, Units.rotationsToDegrees(inputs.leftMechanismRotations), 0.01)) {
+                            yield SystemState.IDLE;
+                        } else yield SystemState.HOME;
+                    } else if (homedDebouncer.calculate(Math.abs(inputs.leftAmps) > PivotConstants.HOME_CURRENT_THRESHOLD)) {
                         io.setPositionMechanismRotations(Units.degreesToRotations(PivotConstants.MIN_LAUNCH_DEGREES));
                         yield SystemState.IDLE;
-                    }
-                    else yield SystemState.HOME;
+                    } else yield SystemState.HOME;
                 } else yield SystemState.IDLE;
             }
+            case AMP -> SystemState.AMP;
+            case AMP_PREP -> SystemState.AMP_PREP;
         };
     }
 
@@ -86,10 +100,12 @@ public class Pivot extends FullSubsystem {
 
                 yield new PivotSetpoint(setpointRotations, rotationsPerSecond);
             }
+            case AMP -> PivotSetpoint.AMP;
+            case AMP_PREP -> PivotSetpoint.AMP_PREP;
         };
     }
 
-    public void handleSetpointState(){
+    public void handleSetpointState() {
         PivotSetpoint setpoint = getSetpoint();
         io.setSetpointMechanismRotations(setpoint.mechanismRotations, setpoint.mechanismRotationsPerSecond);
     }
@@ -112,7 +128,7 @@ public class Pivot extends FullSubsystem {
     private void runStateMachine() {
         SystemState newState = handleStateTransitions();
         if (newState != systemState) {
-            Logger.recordOutput("Hood/SystemState", newState.toString());
+            Logger.recordOutput("Pivot/SystemState", newState.toString());
             systemState = newState;
         }
 
@@ -121,9 +137,19 @@ public class Pivot extends FullSubsystem {
         }
 
         switch (systemState) {
-            case IDLE, SCORING -> handleSetpointState();
+            case IDLE, SCORING, AMP, AMP_PREP -> handleSetpointState();
             case HOME -> handleHome();
         }
     }
 
+    @AutoLogOutput(key="Pivot/At Setpoint")
+    public boolean atSetpoint() {
+        PivotSetpoint setpoint = getSetpoint();
+        double setpointMechanismRotations = setpoint.mechanismRotations;
+        double setpointMechanismRotationsPerSecond = setpoint.mechanismRotationsPerSecond;
+        double currentMechanismRotations = inputs.leftMechanismRotations;
+        double currentMechanismRotationsPerSecond = inputs.leftMechanismRotationsPerSecond;
+        return MathUtil.isNear(setpointMechanismRotations, currentMechanismRotations, PivotConstants.TOLERANCE_MECHANISM_ROTATIONS)
+                && MathUtil.isNear(setpointMechanismRotationsPerSecond, currentMechanismRotationsPerSecond, PivotConstants.TOLERANCE_MECHANISM_ROTATIONS_PER_SECOND);
+    }
 }

@@ -2,23 +2,22 @@
 
 package org.team4639.frc2024.constants.modeloffsets;
 
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Translation3d;
+import edu.wpi.first.math.geometry.*;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.units.measure.Distance;
+import org.team4639.lib.util.geometry.GeomUtil;
 
 import static edu.wpi.first.units.Units.Inches;
 import static edu.wpi.first.units.Units.Meters;
 
 public class ShooterOffsets {
     public static final Translation3d originToShooterPivotPoint = new Translation3d(-Units.inchesToMeters(12), 0, Units.inchesToMeters(5.577574));
-    public static final Translation3d homedShooterPivotPointToAmpPivotPoint = new Translation3d(Units.inchesToMeters(21.611061), 0, Units.inchesToMeters(2.570839));
+    public static final Translation3d homedShooterPivotPointToAmpPivotPoint = new Translation3d(Units.inchesToMeters(23.224684), 0, Units.inchesToMeters(2.76295));
     public static final Translation3d originToAmpBarPivotPoint = new Translation3d(-Units.inchesToMeters(14.625), 0, Units.inchesToMeters(10.75));
-    public static final Distance ampBarLength = Inches.of(22.634937);
-    public static final Translation3d ampPivotPointToAmpBarPivotPoint = new Translation3d(-Units.inchesToMeters(2.502277), 0, Units.inchesToMeters(2.359826));
+    public static final Distance ampBarLength = Inches.of(22.364937);
+    public static final Translation3d ampPivotPointToAmpBarPivotPoint = new Translation3d(-Units.inchesToMeters(3.502605), 0, Units.inchesToMeters(3.303208));
     public static final Distance ampPivotPointToAmpBarPivotPointDistance = Meters.of(ampPivotPointToAmpBarPivotPoint.getNorm());
+    public static final Translation3d originToStowedNote = new Translation3d(Units.inchesToMeters(-2.125), 0, Units.inchesToMeters(6.145));
 
     /**
      * @param shooterRotationFromHome shooter rotations from home position, positive direction is up
@@ -26,7 +25,7 @@ public class ShooterOffsets {
      */
     // calculations in meters
     public static Rotation2d[] getAmpComponentRotationsGlobal(Rotation2d shooterRotationFromHome) {
-        Rotation3d shooterRotation3d = new Rotation3d(0, shooterRotationFromHome.getRadians(), 0);
+        Rotation3d shooterRotation3d = new Rotation3d(0, -shooterRotationFromHome.getRadians(), 0);
         Translation3d finalAmpPivotPoint = homedShooterPivotPointToAmpPivotPoint.rotateBy(shooterRotation3d).plus(originToShooterPivotPoint);
         double ampBarLengthMeters = ampBarLength.in(Meters);
         double ampPivotPointToAmpBarPivotPointDistanceMeters = ampPivotPointToAmpBarPivotPointDistance.in(Meters);
@@ -61,18 +60,28 @@ public class ShooterOffsets {
      * @return {final shooter pose, final amp pose, final amp bar pose}
      */
     public static Pose3d[] getComponentPoses(Rotation2d shooterRotationFromHome) {
-        Rotation3d shooterRotation3d = new Rotation3d(0, shooterRotationFromHome.getRadians(), 0);
+        Rotation3d shooterRotation3d = new Rotation3d(0, -shooterRotationFromHome.getRadians(), 0);
         Rotation2d[] ampComponentRotations = getAmpComponentRotationsGlobal(shooterRotationFromHome);
         Rotation3d ampGlobalRotation = new Rotation3d(0, ampComponentRotations[0].getRadians(), 0);
         Rotation3d ampBarGlobalRotation = new Rotation3d(0, ampComponentRotations[1].getRadians(), 0);
         Pose3d initialShooterPose = new Pose3d(), initialAmpBarPose = new Pose3d();
         Pose3d finalShooterPose = initialShooterPose.rotateAround(originToShooterPivotPoint, shooterRotation3d);
         Pose3d finalAmpBarPose = initialAmpBarPose.rotateAround(originToAmpBarPivotPoint, ampBarGlobalRotation);
-        Translation3d initialAmpTranslation = new Translation3d();
-        Translation3d rotatedAmpTranslation = initialAmpTranslation.rotateAround(originToShooterPivotPoint, shooterRotation3d);
-        Pose3d rotatedAmpPose = new Pose3d(rotatedAmpTranslation, new Rotation3d());
-        Translation3d ampRotatePoint = originToShooterPivotPoint.plus(homedShooterPivotPointToAmpPivotPoint).rotateAround(originToShooterPivotPoint, shooterRotation3d);
-        Pose3d finalAmpPose = rotatedAmpPose.rotateAround(ampRotatePoint, ampGlobalRotation);
+        Pose3d initialAmpPose = new Pose3d();
+        Pose3d rotatedAmpPose = initialAmpPose.rotateAround(originToShooterPivotPoint, shooterRotation3d);
+        Translation3d ampRotatePoint = originToShooterPivotPoint.plus(homedShooterPivotPointToAmpPivotPoint.rotateBy(shooterRotation3d));
+        Pose3d correctedAmpPose = rotatedAmpPose.rotateAround(ampRotatePoint, shooterRotation3d.times(-1));
+        Pose3d finalAmpPose = correctedAmpPose.rotateAround(ampRotatePoint, ampGlobalRotation);
         return new Pose3d[] {finalShooterPose, finalAmpPose, finalAmpBarPose};
+    }
+
+    public static Pose3d getNotePose(Rotation2d shooterRotationFromHome, Pose2d pose) {
+        Rotation3d shooterRotation3d = new Rotation3d(0, -shooterRotationFromHome.getRadians(), 0);
+        Pose3d initialNotePose = new Pose3d(originToStowedNote, new Rotation3d());
+        Pose3d pivotedNotePose = initialNotePose.rotateAround(originToShooterPivotPoint, shooterRotation3d);
+        Translation3d pivotedNoteTranslation = pivotedNotePose.getTranslation();
+        Translation3d translatedNoteTranslation = pivotedNoteTranslation.plus(new Translation3d(pose.getX(), pose.getY(), 0));
+        Pose3d translatedNotePose = new Pose3d(translatedNoteTranslation, pivotedNotePose.getRotation());
+        return translatedNotePose.rotateAround(new Translation3d(pose.getX(), pose.getY(), 0), new Rotation3d(0, 0, pose.getRotation().getRadians()));
     }
 }

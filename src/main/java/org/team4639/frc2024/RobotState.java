@@ -3,7 +3,6 @@
 package org.team4639.frc2024;
 
 import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.VecBuilder;
 import edu.wpi.first.math.geometry.*;
 import edu.wpi.first.math.interpolation.TimeInterpolatableBuffer;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
@@ -11,7 +10,6 @@ import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -20,6 +18,7 @@ import edu.wpi.first.wpilibj2.command.button.Trigger;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.ExtensionMethod;
+import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
 import org.team4639.frc2024.constants.launch.LaunchSetpoint;
 import org.team4639.frc2024.constants.launch.LookupTables;
@@ -37,8 +36,6 @@ import java.util.LinkedList;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Queue;
-
-import static edu.wpi.first.units.Units.Degrees;
 
 /**
  * RobotState handles all information involving the current state of the robot.
@@ -128,6 +125,11 @@ public class RobotState extends VirtualSubsystem implements Vision.VisionConsume
             LookupTables.getScoringSetpoint(getSecondaryEstimatedPose().exp(ChassisSpeeds.fromFieldRelativeSpeeds(getChassisSpeeds(), getSecondaryEstimatedPose().getRotation()).toTwist2d(0.02)), getSetpointSpeeds(), FieldConstants.Speaker.centerSpeakerOpening.toTranslation2d())
     );
 
+    @Getter
+    @Setter
+    @AutoLogOutput(key="Shooter Measured RPM")
+    private double currentScoringRPM = 0.0;
+
     // -------------------------------------------------------------------------
     // Miscellaneous Robot State
     // -------------------------------------------------------------------------
@@ -150,6 +152,16 @@ public class RobotState extends VirtualSubsystem implements Vision.VisionConsume
     @Setter
     @Getter
     private double pivotMechanismRotations = 0;
+
+    @Setter
+    @Getter
+    @AutoLogOutput(key="Note Stowed")
+    private boolean noteStowed = false;
+
+    @Setter
+    @Getter
+    @AutoLogOutput(key="Feeding")
+    private boolean feeding = false;
 
     // -------------------------------------------------------------------------
     // SmartDashboard / Field Display Objects
@@ -182,11 +194,14 @@ public class RobotState extends VirtualSubsystem implements Vision.VisionConsume
     public void periodicAfterScheduler() {
         Logger.recordOutput(ROBOT_FIELD_INTERNAL_KEY, getEstimatedPose());
         Logger.recordOutput(ROBOT_FIELD_TRUE_KEY, getTrueOnFieldPose());
-        Logger.recordOutput("/Internal/Secondary", getSecondaryEstimatedPose());
         if (!choreoSetpoints.getInternalBuffer().isEmpty()) {
             Logger.recordOutput(
                     CHOREO_SETPOINT_KEY, choreoSetpoints.getInternalBuffer().lastEntry().getValue());
         }
+        if (noteStowed)
+            Logger.recordOutput("Sim/Stowed Note", ShooterOffsets.getNotePose(Rotation2d.fromRotations(pivotMechanismRotations), getEstimatedPose()));
+        else
+            Logger.recordOutput("Sim/Stowed Note", new Pose3d());
     }
 
     // =========================================================================
@@ -194,10 +209,16 @@ public class RobotState extends VirtualSubsystem implements Vision.VisionConsume
     // =========================================================================
 
     public Pose2d getEstimatedPose() {
+        if (Constants.currentMode == Constants.Mode.SIM) {
+            return SimRobot.getInstance().getSimPose();
+        }
         return primaryPoseEstimator.getEstimatedPose();
     }
 
     public Pose2d getSecondaryEstimatedPose() {
+        if (Constants.currentMode == Constants.Mode.SIM) {
+            return SimRobot.getInstance().getSimPose();
+        }
         return secondaryPoseEstimator.getEstimatedPose();
     }
 
@@ -289,7 +310,13 @@ public class RobotState extends VirtualSubsystem implements Vision.VisionConsume
         return new LaunchSetpoint(setpoint.drivetrainRotations(), setpoint.pivotRotations(), setpoint.shooterRotationsPerMinute());
     }
 
+    @AutoLogOutput(key="Distance to Goal")
     public double getDistanceToGoal() {
-        return getEstimatedPose().transformBy(Constants.RobotConstants.ORIGIN_TO_DRUM).getTranslation().getDistance(FieldConstants.Speaker.centerSpeakerOpening.toTranslation2d());
+        return getEstimatedPose().getTranslation().getDistance(FieldConstants.Speaker.centerSpeakerOpening.toTranslation2d());
+    }
+
+    @AutoLogOutput(key="Distance to Amp")
+    public double getDistanceToAmp() {
+        return getEstimatedPose().getTranslation().getDistance(FieldConstants.Amp.ampCenter);
     }
 }

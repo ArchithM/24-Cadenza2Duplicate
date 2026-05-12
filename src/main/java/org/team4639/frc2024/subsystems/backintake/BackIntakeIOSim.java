@@ -4,6 +4,7 @@ package org.team4639.frc2024.subsystems.backintake;
 
 import org.ironmaple.simulation.IntakeSimulation;
 import org.ironmaple.simulation.drivesims.AbstractDriveTrainSimulation;
+import org.team4639.frc2024.RobotState;
 
 import static edu.wpi.first.units.Units.Inches;
 
@@ -40,6 +41,15 @@ public class BackIntakeIOSim implements BackIntakeIO {
     public void updateInputs(BackIntakeIOInputs inputs) {
         inputs.leftMechanismRotationsPerSecond = mechanismRotationsPerSecond;
         inputs.rightMechanismRotationsPerSecond = mechanismRotationsPerSecond;
+        if (RobotState.getInstance().getCurrentScoringRPM() >= 10 && RobotState.getInstance().isFeeding()) {
+            intakeSimulation.obtainGamePieceFromIntake();
+            RobotState.getInstance().setNoteStowed(false);
+        }
         inputs.noteDetected = intakeSimulation.getGamePiecesAmount() != 0;
+    }
+
+    @Override
+    public void setVoltage(double volts) {
+        if (volts == 0) this.mechanismRotationsPerSecond = 0;
     }
 }

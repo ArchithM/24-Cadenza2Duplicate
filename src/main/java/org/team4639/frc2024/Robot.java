@@ -3,6 +3,10 @@
 package org.team4639.frc2024;
 
 import com.ctre.phoenix6.SignalLogger;
+import com.pathplanner.lib.commands.PathPlannerAuto;
+import com.pathplanner.lib.commands.PathfindingCommand;
+import com.pathplanner.lib.path.PathPlannerPath;
+import com.pathplanner.lib.pathfinding.Pathfinding;
 import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.networktables.StructArrayPublisher;
@@ -21,6 +25,7 @@ import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 import org.littletonrobotics.urcl.URCL;
+import org.team4639.frc2024.util.LocalADStarAK;
 import org.team4639.lib.util.FullSubsystem;
 import org.team4639.lib.util.LoggedTracer;
 import org.team4639.lib.util.VirtualSubsystem;
@@ -40,6 +45,9 @@ public class Robot extends LoggedRobot {
             .publish();
 
     public Robot() {
+        Pathfinding.setPathfinder(new LocalADStarAK());
+        CommandScheduler.getInstance().schedule(PathfindingCommand.warmupCommand());
+
         // Record metadata
         Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
         Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
@@ -120,14 +128,14 @@ public class Robot extends LoggedRobot {
 
         SmartDashboard.putNumber("Match Time", Timer.getMatchTime());
 
-        // Get the positions of the fuel (both on the field and in the air)
-        Pose3d[] notePoses = SimulatedArena.getInstance()
-                .getGamePiecesArrayByType("Note");
-        fuelPosesPublisher.accept(SimulatedArena.getInstance()
-                .getGamePiecesByType("Note")
-                .stream().map(GamePiece::getPose3d)
-                .toArray(Pose3d[]::new)
-        );
+//        // Get the positions of the fuel (both on the field and in the air)
+//        Pose3d[] notePoses = SimulatedArena.getInstance()
+//                .getGamePiecesArrayByType("Note");
+//        fuelPosesPublisher.accept(SimulatedArena.getInstance()
+//                .getGamePiecesByType("Note")
+//                .stream().map(GamePiece::getPose3d)
+//                .toArray(Pose3d[]::new)
+//        );
 
         robotContainer.publishComponentPoses();
     }

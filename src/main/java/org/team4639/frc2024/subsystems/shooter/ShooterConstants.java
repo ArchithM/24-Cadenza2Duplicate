@@ -9,4 +9,5 @@ public class ShooterConstants {
     public static final double SHOOTING_RPM_TOLERANCE = 50;
 
     public static final LoggedTunableNumber FRONT_INTAKE_MECHANISM_RPS = new LoggedTunableNumber("Shooter Intake RPS", 20);
+    public static final LoggedTunableNumber AMP_MECHANISM_RPS = new LoggedTunableNumber("Amp RPS", 20);
 }

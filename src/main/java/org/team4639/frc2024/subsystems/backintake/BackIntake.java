@@ -3,8 +3,11 @@
 package org.team4639.frc2024.subsystems.backintake;
 
 import lombok.Setter;
+import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
+import org.team4639.frc2024.Constants;
 import org.team4639.frc2024.RobotState;
+import org.team4639.frc2024.subsystems.frontintake.FrontIntake;
 import org.team4639.lib.util.FullSubsystem;
 
 public class BackIntake extends FullSubsystem {
@@ -59,6 +62,9 @@ public class BackIntake extends FullSubsystem {
 
         state.acceptTemperatureMeasurement(rollerInputs.leftCelsius);
         state.acceptTemperatureMeasurement(rollerInputs.rightCelsius);
+
+        state.setNoteStowed(noteStowed() || state.isNoteStowed());
+        state.setFeeding(rollerInputs.leftMechanismRotationsPerSecond > 0);
     }
 
     private void runStateMachine() {
@@ -90,6 +96,11 @@ public class BackIntake extends FullSubsystem {
             case OUTTAKE -> SystemState.OUTTAKE;
             case FEED -> SystemState.FEED;
             case FRONT_INTAKE -> {
+                if (Constants.currentMode == Constants.Mode.SIM) {
+                    if (rollerInputs.noteDetected || state.isNoteStowed()) {
+                        yield SystemState.HAS_NOTE;
+                    }
+                }
                 if (rollerInputs.noteDetected) {
                     if (systemState == SystemState.FRONT_INTAKE) {
                         yield SystemState.FRONT_INTAKE_HAS_NOTE;
@@ -127,5 +138,9 @@ public class BackIntake extends FullSubsystem {
 
     public void handleFrontIntake() {
         rollersIO.setSetpointMechanismRotationsPerSecond(-BackIntakeConstants.BACK_INTAKE_FEEDING_RPS.get());
+    }
+
+    public boolean noteStowed() {
+        return systemState == SystemState.HAS_NOTE;
     }
 }

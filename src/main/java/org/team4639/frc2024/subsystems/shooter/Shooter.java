@@ -7,6 +7,7 @@ import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj.DriverStation;
 import lombok.Getter;
 import lombok.Setter;
+import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
 import org.team4639.frc2024.RobotState;
 import org.team4639.lib.util.FullSubsystem;
@@ -39,6 +40,7 @@ public class Shooter extends FullSubsystem {
         IDLE,
         SCORING,
         FRONT_INTAKE,
+        AMP,
         MANUAL
     }
 
@@ -47,6 +49,7 @@ public class Shooter extends FullSubsystem {
         IDLE,
         SCORING,
         FRONT_INTAKE,
+        AMP,
         MANUAL
     }
 
@@ -72,6 +75,8 @@ public class Shooter extends FullSubsystem {
     public void periodicAfterScheduler() {
         IntStream.range(0, inputs.connected.length).mapToObj(i -> inputs.connected[i]).forEach(state::acceptCANMeasurement);
         Arrays.stream(inputs.celsius).forEach(state::acceptTemperatureMeasurement);
+        Logger.recordOutput("Shooter/Setpoint", getSetpoint().mechanismRotationsPerMinute);
+        state.setCurrentScoringRPM(inputs.mechanismRPM[0]);
     }
 
     private SystemState handleStateTransitions() {
@@ -79,6 +84,7 @@ public class Shooter extends FullSubsystem {
             case SCORING -> SystemState.SCORING;
             case IDLE -> SystemState.IDLE;
             case MANUAL ->  SystemState.MANUAL;
+            case AMP -> SystemState.AMP;
             default -> SystemState.OFF;
         };
     }
@@ -92,6 +98,11 @@ public class Shooter extends FullSubsystem {
         io.setSetpointMechanismRPM(setpoint.mechanismRotationsPerMinute, setpoint.nextMechanismRotationsPerMinute);
     }
 
+    private void handleAmp() {
+        var setpoint = getSetpoint();
+        io.setSetpointMechanismRPM(setpoint.mechanismRotationsPerMinute, setpoint.nextMechanismRotationsPerMinute);
+    }
+
     private void handleIdle() {
         io.setVoltage(IDLE_VOLTAGE);
     }
@@ -101,10 +112,16 @@ public class Shooter extends FullSubsystem {
         io.setSetpointMechanismRPM(setpoint.mechanismRotationsPerMinute, setpoint.nextMechanismRotationsPerMinute);
     }
 
+    private void handleFrontIntake() {
+        var setpoint = getSetpoint();
+        io.setSetpointMechanismRPM(setpoint.mechanismRotationsPerMinute, setpoint.nextMechanismRotationsPerMinute);
+    }
+
     public boolean atSetpoint() {
         return MathUtil.isNear(getSetpoint().mechanismRotationsPerMinute, inputs.mechanismRPM[0], SHOOTING_RPM_TOLERANCE);
     }
 
+    @AutoLogOutput(key="Shooter/Above Setpoint")
     public boolean aboveSetpoint() {
 
         return inputs.mechanismRPM[0] + SHOOTING_RPM_TOLERANCE > getSetpoint().mechanismRotationsPerMinute;
@@ -119,6 +136,7 @@ public class Shooter extends FullSubsystem {
         io.setVoltage(volts.in(Volts));
     }
 
+
     public ShooterSetpoint getSetpoint() {
         return switch(wantedState){
             case OFF, IDLE -> ShooterSetpoint.IDLE;
@@ -132,6 +150,7 @@ public class Shooter extends FullSubsystem {
             }
             case FRONT_INTAKE -> new ShooterSetpoint(ShooterConstants.FRONT_INTAKE_MECHANISM_RPS.get(), ShooterConstants.FRONT_INTAKE_MECHANISM_RPS.get());
             case MANUAL -> new ShooterSetpoint(MANUAL_RPM, MANUAL_RPM);
+            case AMP -> new ShooterSetpoint(ShooterConstants.AMP_MECHANISM_RPS.get(),  ShooterConstants.AMP_MECHANISM_RPS.get());
         };
     }
 
@@ -159,6 +178,12 @@ public class Shooter extends FullSubsystem {
                 break;
             case MANUAL:
                 handleManual();
+                break;
+            case AMP:
+                handleAmp();
+                break;
+            case FRONT_INTAKE:
+                handleFrontIntake();
         }
     }
 }

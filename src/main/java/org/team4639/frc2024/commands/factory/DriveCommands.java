@@ -2,6 +2,11 @@
 
 package org.team4639.frc2024.commands.factory;
 
+import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.commands.PathPlannerAuto;
+import com.pathplanner.lib.path.PathConstraints;
+import com.pathplanner.lib.path.PathPlannerPath;
+import com.pathplanner.lib.trajectory.PathPlannerTrajectory;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.controller.ProfiledPIDController;
@@ -162,7 +167,7 @@ public class DriveCommands {
 
         var driveVelocity = (nextSetpoint.drivetrainRotations() - setpoint.drivetrainRotations()) / 0.02;
 
-        var launcherPose = RobotState.getInstance().getEstimatedPose().transformBy(Constants.RobotConstants.ORIGIN_TO_DRUM);
+        var launcherPose = RobotState.getInstance().getEstimatedPose();
 
         Logger.recordOutput(
                 "SOTM Setpoint",
@@ -194,8 +199,7 @@ public class DriveCommands {
                                 / (driveLauncherCORMaxErrorDeg.get() - driveLauncherCORMinErrorDeg.get()),
                         0.0,
                         1.0);
-        Translation2d launcherToRobot =
-                Constants.RobotConstants.ORIGIN_TO_DRUM.getTranslation().unaryMinus();
+        Translation2d launcherToRobot = new Translation2d();
         ChassisSpeeds fieldRelativeSpeedsWithOffset =
                 GeomUtil.transformVelocity(
                         new ChassisSpeeds(
@@ -501,5 +505,17 @@ public class DriveCommands {
     public static Command PIDToPose(
             Drive drive, RobotState state, Pose2d destinationPose, double toleranceMeters) {
         return PIDToPose(drive, state, destinationPose, toleranceMeters, 1.0);
+    }
+
+    public static Command PathfindToPose(
+            Drive drive, RobotState state, Pose2d destinationPose, double toleranceMeters) {
+        PathConstraints constraints = new PathConstraints(
+                3.0, 4.0,
+                Units.degreesToRadians(540), Units.degreesToRadians(720));
+        return AutoBuilder.pathfindToPose(
+                destinationPose,
+                constraints,
+                1
+        ).until(() -> state.getEstimatedPose().getTranslation().getDistance(destinationPose.getTranslation()) < toleranceMeters);
     }
 }

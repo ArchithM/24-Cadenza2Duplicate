@@ -19,17 +19,20 @@ public class LookupTables {
     private static final double PHASE_DELAY = 0.0;
     private static final double TOF_FUDGE = 1.00;
 
-    public static final double MIN_RPM = 2320.0;
-    public static final double MAX_RPM = 3765.0;
+    public static final double MIN_RPM = 600;
+    public static final double MAX_RPM = 1000;
 
 
     public static final InterpolatingDoubleTreeMap scoringDistanceToRPM =
             InterpolatingDoubleTreeMap.ofEntries(
-                    new AbstractMap.SimpleImmutableEntry<>(1.87, MIN_RPM));
+                    new AbstractMap.SimpleImmutableEntry<>(1.0, MIN_RPM),
+                    new AbstractMap.SimpleImmutableEntry<>(4.0, MAX_RPM));
 
-    public static final InterpolatingDoubleTreeMap scoringDistanceToHoodDegrees =
+    public static final InterpolatingDoubleTreeMap scoringDistanceToPivotDegrees =
             InterpolatingDoubleTreeMap.ofEntries(
-                    new AbstractMap.SimpleImmutableEntry<>(1.97, 20.0));
+                    new AbstractMap.SimpleImmutableEntry<>(1.0, 50.0),
+                    new AbstractMap.SimpleImmutableEntry<>(2.0, 40.0),
+                    new AbstractMap.SimpleImmutableEntry<>(4.0, 20.0));
 
     public static final InterpolatingDoubleTreeMap scoringDistanceToTOF =
             InterpolatingDoubleTreeMap.ofEntries(
@@ -37,10 +40,10 @@ public class LookupTables {
 
     public static LaunchSetpoint getScoringSetpoint(
             Pose2d currentRobotPose, ChassisSpeeds fieldRelativeChassisSpeeds, Translation2d targetPose) {
-        return getLaunchSetpoint(currentRobotPose, fieldRelativeChassisSpeeds, targetPose, scoringDistanceToTOF, scoringDistanceToRPM, scoringDistanceToHoodDegrees);
+        return getLaunchSetpoint(currentRobotPose, fieldRelativeChassisSpeeds, targetPose);
     }
 
-    private static LaunchSetpoint getLaunchSetpoint(Pose2d currentRobotPose, ChassisSpeeds fieldRelativeChassisSpeeds, Translation2d targetPose, InterpolatingDoubleTreeMap distanceToTOF, InterpolatingDoubleTreeMap distanceToRPM, InterpolatingDoubleTreeMap distanceToHoodDegrees) {
+    private static LaunchSetpoint getLaunchSetpoint(Pose2d currentRobotPose, ChassisSpeeds fieldRelativeChassisSpeeds, Translation2d targetPose) {
         Pose2d nextEstimatedPose =
                 currentRobotPose.exp(
                         ChassisSpeeds.fromFieldRelativeSpeeds(
@@ -49,12 +52,12 @@ public class LookupTables {
         ChassisSpeeds drumVelocity =
                 GeomUtil.transformVelocity(
                         fieldRelativeChassisSpeeds,
-                        Constants.RobotConstants.ORIGIN_TO_DRUM.getTranslation(),
+                        new Translation2d(),
                         currentRobotPose.getRotation());
         Pose2d drumPosition =
                 nextEstimatedPose.transformBy(
                         new Transform2d(
-                                Constants.RobotConstants.ORIGIN_TO_DRUM.getTranslation(),
+                                new Translation2d(),
                                 Rotation2d.kZero));
 
         double distanceMeters = nextEstimatedPose.getTranslation().getDistance(targetPose);
@@ -80,8 +83,8 @@ public class LookupTables {
                         targetPose.minus(lookaheadPose.getTranslation()).getAngle().getRotations(), 0, 1);
         double drumRPM =
                 scoringDistanceToRPM.get(lookaheadTurretToTargetDistance);
-        double hoodDegrees = scoringDistanceToHoodDegrees.get(lookaheadTurretToTargetDistance);
+        double pivotDegrees = scoringDistanceToPivotDegrees.get(lookaheadTurretToTargetDistance);
 
-        return new LaunchSetpoint(drivetrainRotations, Units.degreesToRotations(hoodDegrees), drumRPM);
+        return new LaunchSetpoint(drivetrainRotations, Units.degreesToRotations(pivotDegrees), drumRPM);
     }
 }

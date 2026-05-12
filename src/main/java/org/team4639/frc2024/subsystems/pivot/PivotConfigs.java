@@ -25,7 +25,7 @@ public class PivotConfigs {
 
         pivotConfig.Audio.BeepOnConfig = false;
 
-        // positive moves the hood up
+        // positive moves the pivot up
         pivotConfig.MotorOutput.Inverted = InvertedValue.Clockwise_Positive;
 
         pivotConfig.Slot0.kP = 10;

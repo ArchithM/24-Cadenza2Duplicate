@@ -10,9 +10,25 @@ import org.littletonrobotics.junction.Logger;
 import org.team4639.frc2024.commands.Actions;
 import org.team4639.frc2024.commands.factory.SuperstructureCommands;
 import org.team4639.frc2024.constants.ports.Cadenza2;
+import org.team4639.frc2024.subsystems.backintake.BackIntake;
+import org.team4639.frc2024.subsystems.backintake.BackIntakeIO;
+import org.team4639.frc2024.subsystems.backintake.BackIntakeIOSim;
+import org.team4639.frc2024.subsystems.backintake.BackIntakeIOTalonFX;
 import org.team4639.frc2024.subsystems.drive.*;
 import org.team4639.frc2024.subsystems.drive.generated.TunerConstants;
 import org.team4639.frc2024.subsystems.drive.generated.TunerConstantsOverrides;
+import org.team4639.frc2024.subsystems.frontintake.FrontIntake;
+import org.team4639.frc2024.subsystems.frontintake.FrontIntakeIO;
+import org.team4639.frc2024.subsystems.frontintake.FrontIntakeIOSim;
+import org.team4639.frc2024.subsystems.frontintake.FrontIntakeIOTalonFX;
+import org.team4639.frc2024.subsystems.pivot.Pivot;
+import org.team4639.frc2024.subsystems.pivot.PivotIO;
+import org.team4639.frc2024.subsystems.pivot.PivotIOSim;
+import org.team4639.frc2024.subsystems.pivot.PivotIOTalonFX;
+import org.team4639.frc2024.subsystems.shooter.Shooter;
+import org.team4639.frc2024.subsystems.shooter.ShooterIO;
+import org.team4639.frc2024.subsystems.shooter.ShooterIOSim;
+import org.team4639.frc2024.subsystems.shooter.ShooterIOTalonFX;
 import org.team4639.frc2024.subsystems.vision.*;
 import org.team4639.frc2024.util.PortConfiguration;
 import org.team4639.lib.oi.OI;
@@ -30,6 +46,10 @@ public class RobotContainer {
     // Subsystems
     private final Drive drive;
     private final Vision vision;
+    private final Pivot pivot;
+    private final Shooter shooter;
+    private final BackIntake backIntake;
+    private final FrontIntake frontIntake;
 
     // Controller
     private final CommandXboxController driver = OI.driver;
@@ -63,6 +83,26 @@ public class RobotContainer {
                                 new VisionIOLimelight4(
                                         "limelight-right",
                                         () -> RobotState.getInstance().getEstimatedPose().getRotation()));
+
+                pivot =
+                        new Pivot(
+                                new PivotIOTalonFX(portConfiguration),
+                                RobotState.getInstance());
+
+                shooter =
+                        new Shooter(
+                                new ShooterIOTalonFX(portConfiguration),
+                                RobotState.getInstance());
+
+                backIntake =
+                        new BackIntake(
+                                new BackIntakeIOTalonFX(portConfiguration),
+                                RobotState.getInstance());
+
+                frontIntake =
+                        new FrontIntake(
+                                new FrontIntakeIOTalonFX(portConfiguration),
+                                RobotState.getInstance());
 
                 actions = constructActions();
                 configureButtonBindings();
@@ -108,6 +148,26 @@ public class RobotContainer {
                                                         .getSwerveDriveSimulation()
                                                         .getSimulatedDriveTrainPose()));
 
+                pivot =
+                        new Pivot(
+                                new PivotIOSim(),
+                                RobotState.getInstance());
+
+                shooter =
+                        new Shooter(
+                                new ShooterIOSim(),
+                                RobotState.getInstance());
+
+                backIntake =
+                        new BackIntake(
+                                new BackIntakeIOSim(SimRobot.getInstance().getSwerveDriveSimulation()),
+                                RobotState.getInstance());
+
+                frontIntake =
+                        new FrontIntake(
+                                new FrontIntakeIOSim(SimRobot.getInstance().getSwerveDriveSimulation()),
+                                RobotState.getInstance());
+
                 actions = constructActions();
                 configureSimButtonBindings();
                 break;
@@ -130,6 +190,18 @@ public class RobotContainer {
 
                 vision = new Vision(RobotState.getInstance());
 
+                pivot = new Pivot(new PivotIO() {
+                }, RobotState.getInstance());
+
+                shooter = new Shooter(new ShooterIO() {
+                }, RobotState.getInstance());
+
+                backIntake = new BackIntake(new BackIntakeIO() {
+                }, RobotState.getInstance());
+
+                frontIntake = new FrontIntake(new FrontIntakeIO() {
+                }, RobotState.getInstance());
+
                 actions = constructActions();
                 configureButtonBindings();
                 break;
@@ -150,6 +222,11 @@ public class RobotContainer {
         drive.setDefaultCommand(
                 actions.joystickDrive()
         );
+
+        driver.rightTrigger().whileTrue(actions.teleopRequestScoring());
+        driver.leftTrigger().whileTrue(actions.teleopRequestAmp());
+        driver.leftBumper().whileTrue(actions.frontIntake());
+        driver.rightBumper().whileTrue(actions.backIntake());
 
         SuperstructureCommands.getScoringDummy().setDefaultCommand(actions.idleSuperstructure());
 
@@ -172,6 +249,10 @@ public class RobotContainer {
     private Actions constructActions() {
         return Actions.builder()
                 .drive(drive)
+                .shooter(shooter)
+                .pivot(pivot)
+                .backIntake(backIntake)
+                .frontIntake(frontIntake)
                 .build();
     }
 

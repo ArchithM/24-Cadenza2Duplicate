@@ -21,11 +21,18 @@ public interface PivotIO {
 
     @AutoLog
     class PivotIOInputs {
-        public boolean connected = true;
-        public double volts = 0.0;
-        public double amps = 0.0;
-        public double celsius = 0.0;
-        public double mechanismRotations = 0.0;
-        public double mechanismRotationsPerSecond = 0.0;
+        public boolean leftConnected = true;
+        public double leftVolts = 0.0;
+        public double leftAmps = 0.0;
+        public double leftCelsius = 0.0;
+        public double leftMechanismRotations = 0.0;
+        public double leftMechanismRotationsPerSecond = 0.0;
+
+        public boolean rightConnected = true;
+        public double rightVolts = 0.0;
+        public double rightAmps = 0.0;
+        public double rightCelsius = 0.0;
+        public double rightMechanismRotations = 0.0;
+        public double rightMechanismRotationsPerSecond = 0.0;
     }
 }
